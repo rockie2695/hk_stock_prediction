@@ -926,7 +926,7 @@ with tab_kline:
     # --- K-Line Chart with Buy/Sell Signals ---
     st.markdown("---")
     st.subheader("🕯️ K線圖 (含買賣信號)")
-    st.caption("互動式K線圖，標示模型預測的買入/賣出信號位置，支持MA均線 (MA5/10/20)；未到期的未來信號以最新收盤價標示於 y 軸")
+    st.caption("互動式K線圖，標示模型預測的買入/賣出信號位置，支持MA均線 (MA5/10/20)；未到期的未來信號以最新收盤價標示於 y 軸；🔮 空心 K 棒為各時間範圍的未來預測（1/5/20 交易日後）")
 
     # Stock selector for K-line chart
     stock_codes_in_df = sorted(df["stock_code"].unique())
@@ -1014,6 +1014,59 @@ with tab_kline:
                 ),
                 row=1, col=1,
             )
+
+            # --- Future prediction candles (hollow) -------------------------
+            # One bar per timeframe horizon, at prediction_date + N HK trading
+            # days. Rendered as hollow candles (transparent body, coloured
+            # outline) so they read clearly as projections, not real prices.
+            try:
+                if PROJECT_ROOT not in sys.path:
+                    sys.path.insert(0, PROJECT_ROOT)
+                from src.chart_forecast import build_forecast_candles
+
+                forecast_candles = build_forecast_candles(stock_preds, ohlcv_df)
+            except Exception:
+                forecast_candles = []
+
+            tf_short = {"1d": "明日", "5d": "下週", "20d": "下月"}
+            for candle in forecast_candles:
+                expected_up = candle["close"] >= candle["open"]
+                edge_color = "#26a69a" if expected_up else "#ef5350"
+                horizon_label = tf_short.get(candle["timeframe"], candle["timeframe"])
+                confidence_txt = (
+                    f"{candle['confidence']:.1%}"
+                    if candle["confidence"] is not None
+                    else "—"
+                )
+                hover_txt = (
+                    f"🔮 {horizon_label} 預測 K 棒<br>"
+                    f"預測日: {candle['prediction_date']}<br>"
+                    f"到期日: {candle['date']:%Y-%m-%d} (+{candle['horizon_days']} 交易日)<br>"
+                    f"預期報酬: {candle['expected_return']:+.2f}%<br>"
+                    f"信心度: {confidence_txt}"
+                )
+                fig_kline.add_trace(
+                    go.Candlestick(
+                        x=[candle["date"]],
+                        open=[candle["open"]],
+                        high=[candle["high"]],
+                        low=[candle["low"]],
+                        close=[candle["close"]],
+                        name=f"🔮 {horizon_label} 預測 (+{candle['horizon_days']}日)",
+                        increasing=dict(
+                            line=dict(color=edge_color, width=2),
+                            fillcolor="rgba(0,0,0,0)",
+                        ),
+                        decreasing=dict(
+                            line=dict(color=edge_color, width=2),
+                            fillcolor="rgba(0,0,0,0)",
+                        ),
+                        hovertext=[hover_txt],
+                        hoverinfo="text",
+                        showlegend=True,
+                    ),
+                    row=1, col=1,
+                )
 
             # Add MA lines
             ma_colors = {"MA5": "#FF6B6B", "MA10": "#4ECDC4", "MA20": "#45B7D1"}

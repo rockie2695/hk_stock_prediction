@@ -74,6 +74,8 @@ Windows 本地定時訓練 (平行) → 預測結果上傳至 Supabase (PostgreS
 
 ### 1. 安裝依賴
 
+> **Python 版本**：本專案以 **Python 3.14** 為目標；`requirements.txt` 內的 `numpy>=2.3.2`、`pyarrow>=24`、`scikit-learn>=1.9,<1.10` 均提供 3.14 (cp314) wheel。Dockerfile 與 devcontainer 已固定 3.14。
+
 ```bash
 # 方法一：使用批次檔一鍵安裝
 setup.bat

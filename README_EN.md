@@ -74,6 +74,8 @@ Local Windows scheduled training (parallel) → Upload predictions to Supabase (
 
 ### 1. Install Dependencies
 
+> **Python version**: this project targets **Python 3.14**; `numpy>=2.3.2`, `pyarrow>=24`, and `scikit-learn>=1.9,<1.10` all ship cp314 wheels. The Dockerfile and devcontainer are pinned to 3.14 as well.
+
 ```bash
 # Method One: One-click install via batch file
 setup.bat
